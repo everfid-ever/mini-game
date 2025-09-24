@@ -1,0 +1,85 @@
+syntax = "proto3";
+
+package game;
+
+option go_package = "generated/gamepb";
+
+service GameService {
+  // Unary: 查询玩家战绩
+  rpc GetPlayerStats(GetPlayerStatsRequest) returns (GetPlayerStatsResponse);
+
+  // Server Streaming: 订阅实时排行榜
+  rpc SubscribeLeaderboard(SubscribeLeaderboardRequest) returns (stream LeaderboardUpdate);
+
+  // Client Streaming: 上传玩家操作日志（用于回放/反作弊）
+  rpc UploadGameplayLog(stream GameplayLogEntry) returns (UploadSummary);
+
+  // Bidirectional Streaming: 实时游戏状态同步（位置、血量、技能等）
+  rpc LiveGameSync(stream PlayerAction) returns (stream GameStateUpdate);
+}
+
+message GetPlayerStatsRequest {
+  string player_id = 1;
+}
+
+message GetPlayerStatsResponse {
+  string player_name = 1;
+  int32 wins = 2;
+  int32 losses = 3;
+  int32 kills = 4;
+  int32 deaths = 5;
+  float kdr = 6; // Kill/Death Ratio
+}
+
+message SubscribeLeaderboardRequest {
+  string game_mode = 1; // "ranked", "casual"
+}
+
+message LeaderboardUpdate {
+  repeated PlayerRank ranks = 1;
+  int64 timestamp = 2;
+}
+
+message PlayerRank {
+  string player_name = 1;
+  int32 score = 2;
+  int32 rank = 3;
+}
+
+message GameplayLogEntry {
+  string player_id = 1;
+  int64 timestamp_ms = 2;
+  string action = 3; // e.g., "MOVE", "ATTACK", "USE_ITEM"
+  float x = 4;
+  float y = 5;
+}
+
+message UploadSummary {
+  int32 total_entries = 1;
+  string status = 2; // "SUCCESS", "FAILED"
+}
+
+message PlayerAction {
+  string player_id = 1;
+  string action_type = 2; // "MOVE", "ATTACK", "CAST_SKILL"
+  float x = 3;
+  float y = 4;
+  string target_id = 5;
+}
+
+message GameStateUpdate {
+  string game_id = 1;
+  int64 server_time = 2;
+  repeated PlayerState players = 3;
+  string event = 4; // e.g., "PLAYER_JOINED", "PLAYER_DIED", "GAME_END"
+}
+
+message PlayerState {
+  string player_id = 1;
+  string player_name = 2;
+  float x = 3;
+  float y = 4;
+  int32 hp = 5;
+  int32 mp = 6;
+  string status = 7; // "ALIVE", "DEAD", "DISCONNECTED"
+}
